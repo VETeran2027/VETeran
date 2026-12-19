@@ -383,7 +383,7 @@ def provenance_report(rules: tuple[Rule, ...] = ALL_RULES) -> str:
     verified = [rule for rule in rules if rule.is_verified]
     extrapolations = [rule for rule in rules if rule.is_extrapolation]
     lines = [
-        "UEP EMMY — triage rules for veterinary review",
+        "VETeran — triage rules for veterinary review",
         "",
         f"{len(rules)} rules ({len(verified)} verified by our team, "
         f"{len(rules) - len(verified)} awaiting verification).",

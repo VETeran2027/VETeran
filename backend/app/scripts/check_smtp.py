@@ -166,9 +166,9 @@ def check(send_to: str | None = None) -> int:
                 stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
                 message = sender.build_message(
                     to=send_to,
-                    subject=f"UEP EMMY test message ({stamp})",
+                    subject=f"VETeran test message ({stamp})",
                     text=(
-                        "This is a test from UEP EMMY.\n\n"
+                        "This is a test from VETeran.\n\n"
                         "If you are reading it, SMTP is configured correctly and "
                         "the platform can send verification links, password resets, "
                         "and reminder emails.\n\n"
@@ -176,7 +176,7 @@ def check(send_to: str | None = None) -> int:
                         f"Links in real emails will point at {settings.frontend_base_url}\n"
                     ),
                     html=(
-                        "<p>This is a test from <strong>UEP EMMY</strong>.</p>"
+                        "<p>This is a test from <strong>VETeran</strong>.</p>"
                         "<p>If you are reading it, SMTP is configured correctly and the "
                         "platform can send verification links, password resets, and "
                         "reminder emails.</p>"

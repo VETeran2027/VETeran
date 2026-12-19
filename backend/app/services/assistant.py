@@ -352,7 +352,7 @@ class AssistantService:
             pets_info = ", ".join(f"{p['name']} ({p['species']})" for p in user_pets) or "None"
             nav_routes_desc = ", ".join(f"'{entry['path']}' ({entry['name']})" for entry in ROUTE_CATALOG)
             prompt = (
-                "You are an intelligent zero-shot intent classifier for the UEP EMMY platform.\n"
+                "You are an intelligent zero-shot intent classifier for the VETeran platform.\n"
                 f"User request: '{text_clean}'\n"
                 f"User pets: {pets_info}\n\n"
                 "The user may ask for ONE or MULTIPLE software actions in a single command (e.g. 'Add a dog named Max and create a reminder for his checkup tomorrow').\n"
@@ -667,7 +667,7 @@ class AssistantService:
             return {
                 "action_type": AssistantActionType.CREATE_POST.value,
                 "summary": "Create community post",
-                "params": {"title": clause.capitalize(), "content": f"Shared via Emmy Voice Assistant: {clause}"},
+                "params": {"title": clause.capitalize(), "content": f"Shared via VETeran Voice Assistant: {clause}"},
                 "nav_target": "/community/new",
                 "response_text": "Opening post composer for your community post.",
             }
@@ -806,6 +806,7 @@ class AssistantService:
         """Execute a list of backend actions sequentially within the DB transaction."""
         results: list[dict[str, Any] | None] = []
         messages: list[str] = []
+        chatter: list[str] = []
         created_pets_map: dict[str, Animal] = {}
 
         for intent in actions:
@@ -893,7 +894,7 @@ class AssistantService:
                     reminder_type=rem_type,
                     due_date=d_obj,
                     recurrence=Recurrence.NONE,
-                    notes=params.get("notes") or "Created via Emmy Voice Assistant",
+                    notes=params.get("notes") or "Created via VETeran Voice Assistant",
                     animal_id=target_animal.id,
                     owner_id=current_user.id,
                 )
@@ -980,14 +981,24 @@ class AssistantService:
             else:
                 results.append(None)
                 if resp_txt:
-                    messages.append(resp_txt)
+                    if action_type == AssistantActionType.GENERAL_REPLY.value:
+                        chatter.append(resp_txt)
+                    else:
+                        messages.append(resp_txt)
 
         db.commit()
+
+        # A small language model sometimes returns the action it was asked for
+        # *and* a conversational reply saying it cannot do it. The action has
+        # just run, so its confirmation is the truth; the chatter is only used
+        # when nothing else happened.
+        if not messages:
+            messages = chatter
 
         if messages:
             if len(messages) == 1:
                 final_text = messages[0]
-                if not final_text.endswith((".", "!")):
+                if not final_text.endswith((".", "!", "?")):
                     final_text += "!"
             else:
                 final_text = ". ".join(m.rstrip(".!") for m in messages) + "!"

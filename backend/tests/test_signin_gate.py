@@ -37,7 +37,7 @@ def _accounts(session) -> dict[str, User]:
 def test_a_fresh_database_can_be_signed_into(session):
     """A checkout with no way in is a checkout nobody can demo.
 
-    Every fixture address is at `@uepemmy.com`, which nobody can read, so if
+    Every fixture address is at `@veteran.example.com`, which nobody can read, so if
     seeding left them unconfirmed the documented demo logins would all be
     refused and there would be no way to reach the admin queue at all.
     """
@@ -100,13 +100,13 @@ def test_a_real_account_is_never_confirmed_on_its_behalf(session):
 def test_an_account_that_looks_like_a_fixture_but_is_not_stays_unconfirmed(session):
     """Only the exact seeded addresses, not anything that resembles them."""
     session.add(
-        User(email="demo.vet@uepemmy.com.evil.test", display_name="Nope", password_hash="x")
+        User(email="demo.vet@veteran.example.com.evil.test", display_name="Nope", password_hash="x")
     )
     session.commit()
 
     ensure_seeded_accounts_verified(session)
 
-    assert _accounts(session)["demo.vet@uepemmy.com.evil.test"].email_verified_at is None
+    assert _accounts(session)["demo.vet@veteran.example.com.evil.test"].email_verified_at is None
 
 
 # ------------------------------------------- a token from before the rule

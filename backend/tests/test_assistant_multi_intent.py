@@ -16,7 +16,7 @@ def assistant_service() -> AssistantService:
 @pytest.fixture
 def test_user(db: Session) -> User:
     user = User(
-        email=f"assistant_test_{datetime.datetime.now().timestamp()}@uepemmy.com",
+        email=f"assistant_test_{datetime.datetime.now().timestamp()}@veteran.example.com",
         display_name="Test Owner",
         role=UserRole.OWNER,
     )

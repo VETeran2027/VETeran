@@ -30,7 +30,7 @@ DEMO_PASSWORD = "demo1234"
 #: Demo accounts are created already confirmed.
 #:
 #: Signing in needs a confirmed address, and these fixtures have addresses at
-#: `@uepemmy.com` that nobody can read - so without this the seeded logins the
+#: `@veteran.example.com` that nobody can read - so without this the seeded logins the
 #: README documents would all be refused, and a fresh checkout would have no way
 #: in at all. Real accounts still confirm theirs; these are not real accounts.
 def _seeded_verification_time() -> datetime:
@@ -42,7 +42,7 @@ def seed_demo_data(db: Session) -> None:
         return
 
     owner = User(
-        email="demo.owner@uepemmy.com",
+        email="demo.owner@veteran.example.com",
         password_hash=hash_password(DEMO_PASSWORD),
         email_verified_at=_seeded_verification_time(),
         display_name="Alex the Pet Owner",
@@ -50,7 +50,7 @@ def seed_demo_data(db: Session) -> None:
         bio="Proud owner of Buddy the Labrador. Learning something new about dogs every day.",
     )
     vet = User(
-        email="demo.vet@uepemmy.com",
+        email="demo.vet@veteran.example.com",
         password_hash=hash_password(DEMO_PASSWORD),
         email_verified_at=_seeded_verification_time(),
         display_name="Dr. Maya Fischer",
@@ -76,7 +76,7 @@ def seed_demo_data(db: Session) -> None:
     # Second vet left unverified so the difference is visible in the demo, and
     # so there is something to approve in the admin queue.
     pending_vet = User(
-        email="demo.newvet@uepemmy.com",
+        email="demo.newvet@veteran.example.com",
         password_hash=hash_password(DEMO_PASSWORD),
         email_verified_at=_seeded_verification_time(),
         display_name="Dr. Deniz Aydın",
@@ -171,13 +171,13 @@ def seed_demo_data(db: Session) -> None:
     db.commit()
 
 
-ADMIN_EMAIL = "admin@uepemmy.com"
+ADMIN_EMAIL = "admin@veteran.example.com"
 
 #: The fixture accounts, by address. Nobody can read any of these inboxes.
 SEEDED_ACCOUNTS = (
-    "demo.owner@uepemmy.com",
-    "demo.vet@uepemmy.com",
-    "demo.newvet@uepemmy.com",
+    "demo.owner@veteran.example.com",
+    "demo.vet@veteran.example.com",
+    "demo.newvet@veteran.example.com",
     ADMIN_EMAIL,
 )
 
@@ -232,7 +232,7 @@ def ensure_admin_account(db: Session) -> None:
             role=UserRole.ADMIN,
             bio="Reviews veterinarian credentials.",
             # Confirmed on creation, like the other fixtures: nobody can read
-            # admin@uepemmy.com, and an admin who cannot sign in leaves every
+            # admin@veteran.example.com, and an admin who cannot sign in leaves every
             # veterinarian verification stuck in the queue forever.
             email_verified_at=_seeded_verification_time(),
         )
@@ -246,7 +246,7 @@ def ensure_admin_account(db: Session) -> None:
 #: `ensure_demo_clinic_details` below has to be able to apply them to accounts
 #: that already exist — see its docstring.
 _DEMO_CLINIC_DETAILS: dict[str, dict[str, object]] = {
-    "demo.vet@uepemmy.com": {
+    "demo.vet@veteran.example.com": {
         "clinic_phone": "(555) 014-2280",
         "clinic_emergency_phone": "(555) 014-2299",
         "clinic_email": "reception@riversidevetclinic.example",
@@ -258,7 +258,7 @@ _DEMO_CLINIC_DETAILS: dict[str, dict[str, object]] = {
         "clinic_hours": "Mon-Fri 08:00-18:00, Sat 09:00-13:00. Closed Sundays.",
         "accepts_appointments": True,
     },
-    "demo.newvet@uepemmy.com": {
+    "demo.newvet@veteran.example.com": {
         "clinic_phone": "+90 312 555 0142",
         "clinic_email": "info@anatoliaanimalhospital.example",
         "clinic_address_line": "Kizilay Caddesi 42",

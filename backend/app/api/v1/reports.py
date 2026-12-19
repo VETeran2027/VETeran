@@ -262,20 +262,20 @@ def _announce_moderation(
             else ""
         )
         body = (
-            f"An administrator has suspended your UEP EMMY account{until}. You can "
+            f"An administrator has suspended your VETeran account{until}. You can "
             "still sign in and read the platform; posting, commenting and reporting "
             "are paused."
         )
     elif action is ModerationAction.BAN:
         title = "Your account has been banned"
         body = (
-            "An administrator has banned your UEP EMMY account for breaking the "
+            "An administrator has banned your VETeran account for breaking the "
             "community rules. You can no longer sign in."
         )
     else:
         title = "Your account has been reinstated"
         body = (
-            "An administrator has lifted the restriction on your UEP EMMY account. "
+            "An administrator has lifted the restriction on your VETeran account. "
             "You can post, comment and report again."
         )
     if note:

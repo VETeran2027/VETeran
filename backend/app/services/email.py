@@ -118,7 +118,7 @@ class EmailSender:
         # A stable, unique id per message. Without one some servers generate
         # their own and threading breaks; with one, a delivery log can be
         # matched back to a row.
-        message["Message-ID"] = make_msgid(domain="uepemmy.local")
+        message["Message-ID"] = make_msgid(domain="veteran.local")
         # These are transactional, never marketing (there are no marketing
         # emails in this system). The header says so, which is part of what
         # keeps a password reset out of the promotions tab.

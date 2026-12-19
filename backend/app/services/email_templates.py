@@ -38,12 +38,12 @@ from app.models.notification import NotificationKind
 #: paragraph of hedging at the bottom of every email is a paragraph nobody
 #: reads.
 NOT_A_DIAGNOSIS = (
-    "This is a record of what was said on UEP EMMY, not a diagnosis. "
+    "This is a record of what was said on VETeran, not a diagnosis. "
     "If your pet's condition changes or you are worried, contact your "
     "veterinary practice directly."
 )
 
-_BRAND = "UEP EMMY"
+_BRAND = "VETeran"
 _TAGLINE = "AI-assisted veterinary platform"
 
 # Colours pulled from the app's own palette so an email does not look like it
@@ -90,7 +90,7 @@ class EmailContent:
     note: str | None = None
     #: Why this person is receiving this, in the footer. Every transactional
     #: email owes the reader that sentence.
-    reason: str = "You are receiving this because of activity on your UEP EMMY account."
+    reason: str = "You are receiving this because of activity on your VETeran account."
     #: Whether the footer points at the notification settings. False for
     #: security mail, which cannot be switched off and must not imply it can.
     show_preferences_link: bool = True
@@ -105,10 +105,15 @@ def absolute_url(path: str | None) -> str | None:
     """
     if not path:
         return None
-    if path.startswith("http://") or path.startswith("https://"):
+    if "://" in path:
         return path
-    base = get_settings().frontend_base_url.rstrip("/")
-    return f"{base}/{path.lstrip('/')}"
+    base = get_settings().frontend_base_url
+    # An app scheme ("veteran://") already ends in its separator; joining it
+    # with another "/" would give "veteran:///verify-email", which the app
+    # reads as an empty host.
+    if base.endswith("://"):
+        return f"{base}{path.lstrip('/')}"
+    return f"{base.rstrip('/')}/{path.lstrip('/')}"
 
 
 def render(content: EmailContent) -> RenderedEmail:
@@ -234,7 +239,7 @@ def _render_text(content: EmailContent, url: str | None) -> str:
 
 # -------------------------------------------------------------- notifications
 
-#: What the button says, per event. A specific verb beats "Open UEP EMMY":
+#: What the button says, per event. A specific verb beats "Open VETeran":
 #: the reader decides whether to click from this label alone.
 _ACTION_LABELS: dict[NotificationKind, str] = {
     NotificationKind.REMINDER_DUE: "Open your calendar",
@@ -274,7 +279,7 @@ _REASONS: dict[NotificationKind, str] = {
         "You are receiving this because it affects your veterinarian account."
     ),
     NotificationKind.MODERATION_DECISION: (
-        "You are receiving this because it affects your UEP EMMY account."
+        "You are receiving this because it affects your VETeran account."
     ),
 }
 
@@ -318,12 +323,12 @@ def notification_email(
             heading=title,
             paragraphs=[greeting, body],
             facts=facts or [],
-            action_label=_ACTION_LABELS.get(kind, "Open UEP EMMY"),
+            action_label=_ACTION_LABELS.get(kind, "Open VETeran"),
             action_path=link or "/dashboard",
             note=NOT_A_DIAGNOSIS if kind in _NEEDS_DISCLAIMER else None,
             reason=_REASONS.get(
                 kind,
-                "You are receiving this because of activity on your UEP EMMY account.",
+                "You are receiving this because of activity on your VETeran account.",
             ),
         )
     )
@@ -343,13 +348,13 @@ def verify_email(*, recipient_name: str, token: str) -> RenderedEmail:
                 "Please confirm this is your address so we can send you reminders "
                 "about your pets and updates about your appointments.",
                 _expiry_sentence(get_settings().verify_email_ttl_hours * 60),
-                "If you did not create a UEP EMMY account, you can ignore this "
+                "If you did not create a VETeran account, you can ignore this "
                 "message and nothing further will happen.",
             ],
             action_label="Confirm my email address",
             action_path=f"/verify-email?token={token}",
             reason="You are receiving this because this address was used to sign up "
-            "for UEP EMMY.",
+            "for VETeran.",
             show_preferences_link=False,
         )
     )
@@ -363,7 +368,7 @@ def verify_new_email(*, recipient_name: str, token: str, new_email: str) -> Rend
             heading="Confirm your new email address",
             paragraphs=[
                 f"Hello {recipient_name},",
-                f"Somebody asked to change the email address on a UEP EMMY account "
+                f"Somebody asked to change the email address on a VETeran account "
                 f"to {new_email}. The account keeps its current address until you "
                 f"confirm this one.",
                 _expiry_sentence(get_settings().verify_email_ttl_hours * 60),
@@ -373,7 +378,7 @@ def verify_new_email(*, recipient_name: str, token: str, new_email: str) -> Rend
             action_label="Confirm this address",
             action_path=f"/verify-email?token={token}",
             reason="You are receiving this because this address was entered as a new "
-            "sign-in address for a UEP EMMY account.",
+            "sign-in address for a VETeran account.",
             show_preferences_link=False,
         )
     )
@@ -388,7 +393,7 @@ def password_reset(*, recipient_name: str, token: str) -> RenderedEmail:
             heading="Reset your password",
             paragraphs=[
                 f"Hello {recipient_name},",
-                "Somebody asked to reset the password for this UEP EMMY account. "
+                "Somebody asked to reset the password for this VETeran account. "
                 "Use the link below to choose a new one.",
                 _expiry_sentence(minutes)
                 + " It can only be used once, and using it signs out nothing else "

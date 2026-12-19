@@ -111,7 +111,7 @@ EVENTS = {
     ),
     NotificationKind.MODERATION_DECISION: dict(
         title="Your account has been suspended",
-        body="An administrator has suspended your UEP EMMY account until 20 Sep 2026.",
+        body="An administrator has suspended your VETeran account until 20 Sep 2026.",
         link="/profile",
         facts=[("Decision", "suspend"), ("Until", "20 Sep 2026")],
     ),
@@ -159,7 +159,8 @@ def test_every_email_links_back_to_the_page_it_is_about(kind):
     rendered = notification_email(kind=kind, recipient_name="Alex", **case)
     expected = absolute_url(case["link"])
 
-    assert expected is not None and expected.startswith("http")
+    # Absolute: the app's own scheme (veteran://...) or a web address.
+    assert expected is not None and "://" in expected
     assert expected in rendered.html
     # In the text too, and on its own line: a link nobody can click is a link
     # somebody has to be able to copy.
@@ -170,7 +171,7 @@ def test_every_email_links_back_to_the_page_it_is_about(kind):
 def test_the_subject_names_the_event_and_the_product(kind):
     rendered = notification_email(kind=kind, recipient_name="Alex", **EVENTS[kind])
     assert EVENTS[kind]["title"] in rendered.subject
-    assert "UEP EMMY" in rendered.subject
+    assert "VETeran" in rendered.subject
 
 
 def test_a_clinical_message_says_it_is_not_a_diagnosis():
@@ -326,3 +327,13 @@ def test_a_content_object_with_nothing_optional_still_renders():
     rendered = render(EmailContent(subject="s", heading="Just a heading"))
     assert "Just a heading" in rendered.text
     assert "Just a heading" in html_to_text(rendered.html)
+
+
+def test_an_app_scheme_link_opens_the_screen_it_names(monkeypatch):
+    """`veteran://` already ends in its separator; no third slash may appear."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "frontend_base_url", "veteran://")
+    assert absolute_url("/verify-email?token=abc") == "veteran://verify-email?token=abc"
+    monkeypatch.setattr(get_settings(), "frontend_base_url", "https://example.org/")
+    assert absolute_url("/calendar") == "https://example.org/calendar"

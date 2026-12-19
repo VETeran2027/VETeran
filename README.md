@@ -1,4 +1,4 @@
-# UEP EMMY — AI-Assisted Veterinary Platform (MVP)
+# VETeran — AI-Assisted Veterinary Platform (MVP)
 
 A platform connecting **pet owners** (pet info, community advice) with **veterinary
 professionals** (collaboration, expert feedback), with an AI layer that analyzes pet
@@ -8,7 +8,7 @@ photos to estimate species, breed, and age.
 
 | Layer    | Technology                                                             |
 | -------- | ---------------------------------------------------------------------- |
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS v4                            |
+| Mobile   | Expo (React Native) app for iOS and Android, TypeScript, Expo Router   |
 | Backend  | Python 3.11+, FastAPI, SQLAlchemy 2.0                                   |
 | Database | PostgreSQL (SQLite fallback for quick local demos)                      |
 | Storage  | Local filesystem service that mimics S3 (swap for boto3/S3 later)       |
@@ -17,7 +17,7 @@ photos to estimate species, breed, and age.
 ## Repository layout
 
 ```
-UEP_EMMY/
+VETeran/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py               # FastAPI entry point (CORS, /media mount, lifespan)
@@ -31,24 +31,40 @@ UEP_EMMY/
 │   │   └── api/v1/               # Routers: /v1/analysis, /v1/posts
 │   ├── requirements.txt
 │   └── .env.example
-└── frontend/
+└── mobile/                       # The VETeran app (Expo / React Native)
+    ├── app.json                  # App name, `veteran://` scheme, permissions
     └── src/
+        ├── app/                  # Expo Router: one file per screen (+ _layout.tsx)
+        ├── navigation/screen.tsx # Wraps a page in AppLayout and its auth guard
+        ├── dom/                  # Native building blocks the pages are written with
         ├── types/index.ts        # TS mirrors of backend schemas
-        ├── api/client.ts         # Typed fetch client (+ session token storage)
+        ├── api/client.ts         # Typed fetch client (+ session token in the keychain)
         ├── auth/                 # SessionContext (useSession) + RequireAuth guard
-        ├── lib/format.ts         # Display helpers
+        ├── lib/                  # Display helpers
         ├── components/
         │   ├── ui/               # Shared component library (see below)
-        │   ├── layout/           # AppLayout (navbar/footer shell), PlaceholderPage
-        │   └── ...               # ImageUpload, AnalysisCard, CommunityFeed
+        │   ├── layout/           # AppLayout (header, menu, scrolling screen, footer)
+        │   └── ...               # ImageUpload, AnalysisCard, CommunityFeed, assistant
         └── pages/                # One folder per feature area (see route map)
 ```
 
-## Frontend: routes, ownership, and shared components
+## Mobile app: screens, ownership, and shared components
 
-`App.tsx` registers every route inside the shared `AppLayout` shell. Each page
-lives in its owner's folder — replace the stub inside your page file; you should
-rarely need to touch `App.tsx`.
+VETeran is a mobile application. The client is an Expo (React Native) app in
+`mobile/` that runs on iOS and Android and talks to the FastAPI backend.
+
+Every route is a file in `mobile/src/app` (Expo Router), and each one is a
+single line: `export default screen(Page, { auth: true })`, which renders the
+page inside the shared `AppLayout` with the same guard the old web route table
+gave it. The pages themselves live in their owner's folder under
+`mobile/src/pages`. They are written with the building blocks in
+`mobile/src/dom` — `Div`, `P`, `Span`, `Button`, `Input`, `Select`, `Img`,
+`Form` and so on — which take Tailwind class names and HTML-style props
+(`className`, `onClick`, `onChange(e => e.target.value)`, `onSubmit`) and render
+native views. They also give a file input the camera, photo library or document
+picker, a date input the native date picker, and a `<select>` a native list.
+Navigation uses `@/dom/router` (`useNavigate`, `Link`, `useParams`,
+`useSearchParams`), which runs on Expo Router.
 
 `/` is the public promotional page **only for signed-out visitors**: with a valid
 session it redirects to `/dashboard`, and the navbar logo points at `/dashboard`
@@ -67,16 +83,16 @@ stay open to everyone so the social side can be browsed without an account.
 Shared UI lives in `src/components/ui` (import from `../components/ui`):
 `Button`, `Card`, `Badge` (has a `vet` variant for verified-vet markers),
 `Avatar`, `Input`/`Textarea`/`Select`, `Modal`, `Spinner`, `EmptyState`, and a
-`useToast()` hook (provider already mounted in `App.tsx`). Use these instead of
-hand-rolling equivalents so the app stays visually consistent. Brand colors are
-the `primary-*` Tailwind classes, defined once in `src/index.css`.
+`useToast()` hook (provider already mounted in `src/app/_layout.tsx`). Use these
+instead of hand-rolling equivalents so the app stays visually consistent. Brand
+colors are the `primary-*` classes, defined once in `src/dom/tw.ts`.
 
 Backend work each member owns alongside their pages: Member 2 — `/v1/auth` +
 `/v1/users` (**done**); Member 3 — `/v1/animals` CRUD (**done**);
 Member 4 — `GET /v1/analysis` history endpoint (**done**); Member 5 — community
 feed, posts/comments, and veterinarian directory (**done**); shared — `/v1/reports`
 moderation (**done**). Keep
-`frontend/src/types/index.ts` in sync with backend schemas — it is the shared
+`mobile/src/types/index.ts` in sync with backend schemas — it is the shared
 contract.
 
 The analysis result page's **Share to community** action navigates to
@@ -87,22 +103,25 @@ analysis belongs to the signed-in author.
 ### Auth & session (Member 2 — done)
 
 - `SessionProvider` / `useSession()` (`src/auth/SessionContext.tsx`) exposes
-  `user`, `login`, `signup`, `logout`; the token persists in localStorage and the
-  session is restored via `GET /v1/auth/me` on page load.
-- Wrap signed-in-only pages with `RequireAuth` (`src/auth/RequireAuth.tsx`) in
-  `App.tsx` — it redirects to `/login` and returns the user afterwards.
+  `user`, `login`, `signup`, `logout`; the token persists in the device's secure
+  keychain/keystore and the session is restored via `GET /v1/auth/me` when the
+  app opens.
+- Signed-in-only screens are declared with `screen(Page, { auth: true })` in
+  their `src/app` file, which wraps them in `RequireAuth`
+  (`src/auth/RequireAuth.tsx`) — it redirects to `/login` and returns the user
+  afterwards.
 - On the backend, protect routes with
   `current_user: User = Depends(get_current_user)` from `app/api/deps.py`
-  (or `get_optional_user` where anonymous access is allowed). The frontend
+  (or `get_optional_user` where anonymous access is allowed). The app
   client sends the `Authorization: Bearer` header automatically.
 - Demo accounts (all seeded with password `demo1234`):
 
   | Account | Role | Notes |
   | ------- | ---- | ----- |
-  | `demo.owner@uepemmy.com` | Pet owner | Owns Buddy the Labrador |
-  | `demo.vet@uepemmy.com` | Veterinarian | Already verified — shows the badge |
-  | `demo.newvet@uepemmy.com` | Veterinarian | Unverified, for demoing the request flow |
-  | `admin@uepemmy.com` | Admin | Reviews licence documents |
+  | `demo.owner@veteran.example.com` | Pet owner | Owns Buddy the Labrador |
+  | `demo.vet@veteran.example.com` | Veterinarian | Already verified — shows the badge |
+  | `demo.newvet@veteran.example.com` | Veterinarian | Unverified, for demoing the request flow |
+  | `admin@veteran.example.com` | Admin | Reviews licence documents |
 
   These four are marked email-confirmed on every boot, so they can sign in
   without a readable inbox. Accounts you create yourself must confirm their
@@ -178,7 +197,7 @@ exactly `backend/.env`; they do not edit the Compose file.
 For the Docker setup, the file must use:
 
 ```dotenv
-FRONTEND_BASE_URL=http://localhost:8080
+FRONTEND_BASE_URL=veteran://
 ```
 
 The rest of the SMTP values are the provider settings documented below. After
@@ -189,9 +208,10 @@ docker compose up --build
 ```
 
 New accounts can then register with any real recipient address. Mail is sent
-from the shared development sender to that address. Verification links contain
-`localhost:8080`, so they should be opened on the same computer that is running
-Docker. Never commit the shared file or copy a personal mailbox password into
+from the shared development sender to that address. Verification links use the
+app's `veteran://` scheme, so they should be opened on the phone that has the
+app installed. While developing in Expo Go, set `FRONTEND_BASE_URL` to the
+`exp://…/--` address that `npx expo start` prints instead. Never commit the shared file or copy a personal mailbox password into
 it; use a revocable App Password for the dedicated sender.
 
 #### Production SMTP
@@ -206,14 +226,15 @@ placeholder — **no real credentials are in this repository**):
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | Omitted for a relay that authenticates by IP. |
 | `SMTP_USE_TLS` | STARTTLS after EHLO. The 587 case. |
 | `SMTP_USE_SSL` | TLS from the first byte. The 465 case; wins if both are set. |
-| `SMTP_FROM` | `UEP EMMY <no-reply@yourdomain>`. Must be a domain you may send for. |
+| `SMTP_FROM` | `VETeran <no-reply@yourdomain>`. Must be a domain you may send for. |
 | `FRONTEND_BASE_URL` | **Every link in every email is built against this.** |
 
 `FRONTEND_BASE_URL` is the one that is easy to forget and impossible to work
 around: the queue runs in a background task with no request to read a `Host`
-header off, so there is nothing to derive it from. Left at its default, every
-verification and reset link in a real inbox points at `http://localhost:5173`
-and goes nowhere.
+header off, so there is nothing to derive it from. Its default, `veteran://`,
+opens the matching screen in an installed build of the app; Expo Go uses its own
+`exp://` addresses, so set it to the one `npx expo start` prints while
+developing.
 
 **Check the settings before testing the app through them:**
 
@@ -243,7 +264,7 @@ SMTP_USE_TLS=true
 SMTP_USE_SSL=false
 SMTP_USERNAME=you@gmail.com
 SMTP_PASSWORD=your16charapppassword
-SMTP_FROM=UEP EMMY <you@gmail.com>
+SMTP_FROM=VETeran <you@gmail.com>
 ```
 
 `SMTP_FROM` has to match the authenticated account — Gmail refuses to send as
@@ -262,9 +283,9 @@ demo and not a production relay.
 | Ask for a password reset | `POST /v1/auth/forgot-password` | `PASSWORD_RESET_TTL_MINUTES` (60) |
 | Spend a reset link | `POST /v1/auth/reset-password` | — |
 
-The frontend screens are `/verify-email`, `/resend-verification`,
+The app screens are `/verify-email`, `/resend-verification`,
 `/forgot-password` and `/reset-password`, all public — a link from an email is
-usually opened in a browser that is not the one holding the session.
+often opened before anybody has signed in on that phone.
 
 **An account cannot sign in until its address is confirmed.** This is the rule
 everything else here serves:
@@ -289,7 +310,7 @@ everything else here serves:
 **Nobody gets locked out by this**, which takes two pieces of care:
 
 - `ensure_seeded_accounts_verified` (in `db/seed.py`, run on every boot) marks
-  the four fixture accounts confirmed. Their inboxes are at `@uepemmy.com` and
+  the four fixture accounts confirmed. Their inboxes are at `@veteran.example.com` and
   nobody can read them, so without it a fresh checkout would have no way in and
   the admin queue would be unreachable.
 - `_grandfather_existing_accounts` (in `main.py`) runs **once**, on the boot
@@ -387,7 +408,7 @@ directly.
 | Connects and negotiates TLS, then every message fails | `SMTP_USERNAME` set with an empty `SMTP_PASSWORD`. `check_smtp` refuses this configuration rather than reporting success. |
 | Alerts stuck at "email on its way" | The sweep is not running. `NOTIFICATION_SWEEP_ENABLED=false` stops both sweeps; check the boot log for `Email: SMTP at ...`. |
 | "email could not be delivered" | `email_messages.detail` holds the last SMTP error (type and message, bounded). Common causes: wrong port for the TLS mode, an unauthenticated relay, a `SMTP_FROM` domain the relay will not send for. |
-| Links in emails point at localhost | `FRONTEND_BASE_URL` is still the default. |
+| Links in emails do not open the app | `FRONTEND_BASE_URL` does not match how the app is running: `veteran://` for an installed build, the `exp://…/--` address for Expo Go. |
 | A verification link says "already used" straight away | Some mail scanners pre-fetch links. Ask for a new one; tokens are one-use by design. |
 | Reset emails stop arriving after a few tries | The per-address limit is three an hour. |
 
@@ -471,7 +492,7 @@ dialogs, same attributable and reversible decisions.
 
 ## Running with Docker (recommended)
 
-The quickest way to start both the backend and frontend together is:
+The quickest way to start the backend is:
 
 ```bash
 docker compose up --build
@@ -483,12 +504,13 @@ Docker; the file is not copied into the image. Without the file, the application
 still starts and uses its local email outbox. See **Email: verification,
 password resets, and notifications** above.
 
-This builds and starts two containers:
+This builds and starts the backend container:
 
 | Container | URL | Description |
 |-----------|-----|-------------|
-| **frontend** | <http://localhost:8080> | React app served by nginx; proxies API calls to the backend |
 | **backend** | <http://localhost:8000> | FastAPI + ONNX inference; API docs at <http://localhost:8000/docs> |
+
+The mobile app runs on a phone or simulator; see **Mobile app** below.
 
 Data (SQLite database + uploaded files) is stored in the `backend_db` Docker
 volume so it persists across container restarts. To reset everything:
@@ -515,7 +537,7 @@ Tables are created and demo data (a pet owner, two veterinarians, sample posts,
 and one pending report waiting in the moderation queue) is seeded automatically
 on first startup — but only into an *empty* database, so an existing volume will
 not gain the demo report. No PostgreSQL handy? Set
-`DATABASE_URL=sqlite:///./uep_emmy.db` in `.env` for a throwaway local database.
+`DATABASE_URL=sqlite:///./veteran.db` in `.env` for a throwaway local database.
 
 > **Schema changed (July 2026):** `ai_analysis_logs` gained `intake`, `triage`,
 > and `triage_level` (symptom triage); `users` gained `password_hash`, `bio`, and
@@ -570,6 +592,7 @@ API docs: <http://localhost:8000/docs>
 | `POST /v1/triage`              | Assess reported symptoms; stores nothing (handy for testing the rules) |
 | `GET /v1/posts`                | Paginated posts; supports `q` and `author_role`    |
 | `POST /v1/posts`               | Create a signed-in user's post; optional analysis  |
+| `POST /v1/posts/{id}/image`    | Author attaches a picture (JPEG/PNG/WebP) to a post |
 | `GET /v1/posts/{id}`           | Post with comments                                 |
 | `POST /v1/posts/{id}/comments` | Add a signed-in user's comment                     |
 | `GET /v1/vets`                 | Public directory. Filters: `q`, `verified_only`, `accepting_only`, `lat`+`lng`+`radius_km`, `specialty` (repeatable), `open_now`, `max_fee`, `has_availability`; `sort=relevance\|distance\|price\|soonest`. **Every filter excludes practices that have not published that detail** — unknown is never treated as "no" |
@@ -601,16 +624,105 @@ API docs: <http://localhost:8000/docs>
 | `GET/POST /v1/appointments/{id}/messages` | The thread on one appointment; reading it marks the other side's messages read |
 | `GET /healthz`                 | Health check                                       |
 
-### Frontend
+### Mobile app
+
+Requirements: Node.js 20+, and on your phone the **Expo Go** app (or an Android
+emulator / iOS simulator).
 
 ```bash
-cd frontend
+cd mobile
 npm install
-npm run dev                       # http://localhost:5173
+npx expo start                    # scan the QR code with Expo Go
 ```
 
-The Vite dev server proxies `/v1` and `/media` to `http://localhost:8000`, so run
-the backend first.
+Run the backend first, listening on your network so the phone can reach it:
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+The app finds the API on port 8000 of the computer that serves the bundle
+(the one running `npx expo start`), so a phone on the same Wi-Fi works without
+configuration. To point it elsewhere — a deployed backend, or an emulator —
+set `EXPO_PUBLIC_API_URL`:
+
+```bash
+EXPO_PUBLIC_API_URL=https://api.example.org npx expo start
+```
+
+Expo Go contains every native module the app uses (camera and photo library,
+document picker, microphone, text-to-speech, location, secure storage). For a
+standalone build with the `veteran://` link scheme, use EAS Build
+(`npx eas-cli@latest build`), which configures itself on first run.
+
+Checks: `npx tsc --noEmit` (types) and `npx expo export --platform android`
+(bundles the whole app).
+
+### Installed app (APK) talking to a laptop through a tunnel
+
+For demos and testers, the app is installed as a normal Android app (APK) and
+talks to the backend running on one team laptop, reached from anywhere through
+a free ngrok tunnel. There is no paid server; the app works whenever that
+laptop is on and running the backend.
+
+**One-time setup**
+
+1. Create a free account at <https://ngrok.com>. On the dashboard, copy your
+   authtoken and note your dev domain (e.g. `something.ngrok-free.app`). The
+   domain belongs to your account and never changes.
+2. Add the token to `backend/.env`: `NGROK_AUTHTOKEN=...`
+3. Put the domain in `mobile/eas.json` (`EXPO_PUBLIC_API_URL`, with `https://`).
+4. Build the APK (free Expo account; the first run asks you to log in and to
+   create the project):
+
+   ```bash
+   cd mobile
+   npm install
+   npx eas-cli@latest build -p android --profile preview
+   ```
+
+   The build runs on Expo's servers and ends with a link and QR code. Open it
+   on an Android phone to download and install the APK (allow installing apps
+   from your browser when Android asks).
+
+**Every time you want the app to work**
+
+```bash
+docker compose --profile public up -d     # backend + tunnel
+```
+
+Without Docker: run the backend with uvicorn as above, then
+`ngrok http 8000` (after `brew install ngrok` and
+`ngrok config add-authtoken <token>`).
+
+**Good to know**
+
+- The data lives on that laptop. Everyone using the APK shares it; when the
+  laptop sleeps, the app shows connection errors.
+- ngrok's free plan has monthly limits (1 GB of traffic, 20,000 requests).
+  That covers demos and testing, not heavy daily use; photo uploads use the
+  most. Keep developing against your own local backend.
+- Changing the address in `eas.json` requires a new APK; changing app code
+  does not need a new address.
+- Turn the server off with `docker compose --profile public down` (keep
+  `--profile public`, or the tunnel stays up). After a reboot or restarting
+  Docker Desktop it comes back by itself unless you ran `down`. The laptop must
+  stay awake: on a Mac, plugged in and with "Prevent automatic sleeping on power
+  adapter when the display is off" turned on.
+- The data (database and uploaded photos) lives in the `backend_db` Docker
+  volume on that laptop. It survives restarts, `down` and `--build` rebuilds.
+  `docker compose --profile public down -v` deletes it; the next `up` starts
+  again from the demo accounts.
+- New sign-ups need email confirmation. Without SMTP settings in
+  `backend/.env`, no email is sent and new accounts stay locked, so use the
+  demo accounts. Several people can be signed in to the same account at once;
+  they share its data.
+- Android's Play Protect warns about the APK because it does not come from the
+  Play Store: More details → Install anyway. A new APK installs over the old
+  one and keeps the sign-in.
+- Builds are for 64-bit ARM phones only (every Android phone of the last ~7
+  years), set in `eas.json`, and `.easignore` keeps the backend out of the
+  upload. Both only make builds faster.
 
 ## AI models (ONNX)
 
@@ -769,7 +881,7 @@ the source's claim, which is how `increased_thirst` was corrected from 2 to 3.
   or CloudFront URL and the local `/media` mount in `main.py` goes away.
 - **AI** — implement `ImageAnalysisService` (`backend/app/services/ai.py`) against
   Rekognition/SageMaker and return it from `get_analysis_service()`. As long as it
-  produces an `AnalysisResult`, no route or frontend code changes.
+  produces an `AnalysisResult`, no route or app code changes.
 - **Migrations** — `main.py` currently calls `Base.metadata.create_all` on startup;
   introduce Alembic before evolving the schema.
 

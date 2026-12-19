@@ -1,11 +1,13 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import get_active_user, get_optional_user
+from app.core.config import get_settings
 from app.db.session import get_db
+from app.services.storage import StorageService, get_storage_service
 from app.models import (
     AIAnalysisLog,
     Comment,
@@ -178,6 +180,51 @@ def create_post(
     db.add(post)
     db.commit()
     return get_post(post.id, db)
+
+
+_POST_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
+
+
+@router.post("/{post_id}/image", response_model=PostDetail)
+async def upload_post_image(
+    post_id: uuid.UUID,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_active_user),
+    storage: StorageService = Depends(get_storage_service),
+) -> PostDetail:
+    """Attach a picture to one of your own posts.
+
+    Posts used to get a picture only by attaching an AI analysis. This lets the
+    author add any photo; it replaces the analysis photo if there was one, and
+    the analysis link itself stays. Created in two steps (post, then picture)
+    so the post endpoint keeps its JSON body and nobody can point a post at an
+    arbitrary URL.
+    """
+    post = db.get(Post, post_id)
+    if post is None or post.author_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Post {post_id} not found.")
+
+    settings = get_settings()
+    if file.content_type not in _POST_IMAGE_TYPES:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail=f"Unsupported image type {file.content_type!r}. "
+            f"Allowed: {', '.join(sorted(_POST_IMAGE_TYPES))}.",
+        )
+    image_bytes = await file.read()
+    if not image_bytes:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Uploaded file is empty.")
+    if len(image_bytes) > settings.max_upload_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Image exceeds the {settings.max_upload_mb} MB upload limit.",
+        )
+
+    stored = storage.put_object(storage.build_key("posts", file.filename or "photo"), image_bytes, file.content_type)
+    post.image_url = stored.url
+    db.commit()
+    return get_post(post.id, db, current_user)
 
 
 @router.get("/{post_id}", response_model=PostDetail)

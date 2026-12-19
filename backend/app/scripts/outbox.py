@@ -30,7 +30,8 @@ from pathlib import Path
 
 from app.core.config import get_settings
 
-_LINK = re.compile(r"https?://\S+")
+# Web links, and the app links emails now carry (veteran://, exp:// in Expo Go).
+_LINK = re.compile(r"(?:https?|veteran|exps?)://\S+")
 
 
 def outbox_dir() -> Path:

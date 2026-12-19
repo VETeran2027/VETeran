@@ -63,7 +63,7 @@ deploy can simply be re-run.
 | Deployment | Needs migration? |
 | --- | --- |
 | PostgreSQL (the `database_url` default) | **Yes.** Postgres enforces `VARCHAR(n)`. |
-| SQLite (local dev, `uep_emmy.db`) | No. SQLite does not enforce `VARCHAR` length; a longer value is stored regardless. |
+| SQLite (local dev, `veteran.db`) | No. SQLite does not enforce `VARCHAR` length; a longer value is stored regardless. |
 | Cloudflare D1 (`frontend/drizzle`) | No. The D1 schema covers users, posts and analyses only — it has no `symptom_checks` table. |
 | A database created after this change | No. `create_all` builds the column at its current width. |
 

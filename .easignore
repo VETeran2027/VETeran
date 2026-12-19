@@ -1,0 +1,16 @@
+# What EAS Build uploads from this repository. Only the mobile app is needed
+# to build the APK, so the backend (code, models, datasets) stays home: that
+# alone took the upload from ~3½ minutes to seconds.
+#
+# While this file exists, EAS ignores .gitignore, so secrets and build output
+# are listed here again.
+backend/
+**/.env
+**/.env.*
+!**/.env.example
+*.local
+.DS_Store
+mobile/.expo/
+mobile/dist/
+mobile/android/
+mobile/ios/

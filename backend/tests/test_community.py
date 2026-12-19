@@ -277,3 +277,51 @@ def test_sorting_by_discussion_puts_the_busiest_first(session, owner, vet, other
         _answer(session, busy, author)
 
     assert [p.title for p in _list(session, sort="discussed")][0] == "Three replies"
+
+
+# --- Pictures on posts -------------------------------------------------------
+
+
+class _Upload:
+    """The parts of FastAPI's UploadFile the endpoint reads."""
+
+    def __init__(self, data: bytes, content_type: str = "image/jpeg", filename: str = "photo.jpg"):
+        self._data = data
+        self.content_type = content_type
+        self.filename = filename
+
+    async def read(self) -> bytes:
+        return self._data
+
+
+def _upload(session, post, user, tmp_path, upload):
+    import asyncio
+
+    from app.api.v1.posts import upload_post_image
+    from app.services.storage import LocalS3Storage
+
+    storage = LocalS3Storage(str(tmp_path), "test-bucket")
+    return asyncio.run(upload_post_image(post.id, upload, session, user, storage))
+
+
+def test_the_author_can_attach_a_picture_to_a_post(session, owner, tmp_path):
+    post = _post(session, owner)
+    detail = _upload(session, post, owner, tmp_path, _Upload(b"\xff\xd8 jpeg bytes"))
+    assert detail.image_url and detail.image_url.startswith("/media/posts/")
+    assert get_post(post.id, session, owner).image_url == detail.image_url
+
+
+def test_nobody_else_can_put_a_picture_on_your_post(session, owner, other_owner, tmp_path):
+    post = _post(session, owner)
+    with pytest.raises(HTTPException) as refused:
+        _upload(session, post, other_owner, tmp_path, _Upload(b"\xff\xd8 jpeg bytes"))
+    assert refused.value.status_code == 404
+    session.refresh(post)
+    assert post.image_url is None
+
+
+def test_a_post_picture_must_be_an_image(session, owner, tmp_path):
+    post = _post(session, owner)
+    with pytest.raises(HTTPException) as refused:
+        _upload(session, post, owner, tmp_path, _Upload(b"%PDF", "application/pdf", "doc.pdf"))
+    assert refused.value.status_code == 415

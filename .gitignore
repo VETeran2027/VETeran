@@ -18,12 +18,12 @@ backend/reports/
 # backend/data/
 # *.csv
 
-# Node / frontend
+# Node / mobile app
 node_modules/
-frontend/dist/
-frontend/.npm-cache/
-frontend/.wrangler/
-frontend/.dev.vars*
+mobile/.expo/
+mobile/dist/
+mobile/ios/
+mobile/android/
 *.local
 
 # Editors / OS

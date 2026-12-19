@@ -26,7 +26,7 @@ def test_source_url_resolves(source, network_enabled):
             source.url,
             timeout=20.0,
             follow_redirects=True,
-            headers={"User-Agent": "UEP-EMMY-source-audit/1.0"},
+            headers={"User-Agent": "VETeran-source-audit/1.0"},
         )
     except httpx.HTTPError as exc:  # pragma: no cover - network dependent
         pytest.fail(f"{source.name}: {source.url} could not be reached ({exc}).")

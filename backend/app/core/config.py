@@ -8,17 +8,17 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 
-    app_name: str = "UEP EMMY — AI-Assisted Veterinary Platform"
+    app_name: str = "VETeran — AI-Assisted Veterinary Platform"
     api_v1_prefix: str = "/v1"
 
-    database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/uep_emmy"
+    database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/veteran"
 
     # Local S3 simulation
     storage_root: str = "./storage"
-    storage_bucket: str = "uep-emmy-media"
+    storage_bucket: str = "veteran-media"
 
     max_upload_mb: int = 10
-    cors_origins: str = "http://localhost:5173"
+    cors_origins: str = "http://localhost:8081"
 
     # Refuse to serve triage results from rules whose citations nobody has
     # checked. False while the team is still verifying sources; must be true
@@ -45,17 +45,23 @@ class Settings(BaseSettings):
     #: STARTTLS; when both are set this one wins, because a server on 465 will
     #: not answer a plaintext EHLO and the connection would hang until timeout.
     smtp_use_ssl: bool = False
-    smtp_from: str = "UEP EMMY <no-reply@uepemmy.local>"
+    smtp_from: str = "VETeran <no-reply@veteran.local>"
     #: Nothing waits on this in a request - the queue runs in the background -
     #: but an unbounded socket read would still pin one sweep forever against a
     #: server that accepts the connection and then says nothing.
     smtp_timeout_seconds: int = 10
 
-    #: Where the browser is, for links inside emails. There is nothing sensible
+    #: Where the app is, for links inside emails. There is nothing sensible
     #: to derive this from at send time: the queue runs in a background task
     #: with no request to read a Host header off, and guessing from the API's
     #: own origin would send people to the JSON API rather than the app.
-    frontend_base_url: str = "http://localhost:5173"
+    #:
+    #: The client is the VETeran mobile app, so links use its URL scheme
+    #: (`veteran://verify-email?token=...`) and open the matching screen when
+    #: tapped on the phone that has the app installed. During development with
+    #: Expo Go, set this to the address `npx expo start` prints
+    #: (e.g. `exp://192.168.1.20:8081/--`).
+    frontend_base_url: str = "veteran://"
 
     #: How often the email queue drains, in seconds. Seconds rather than the
     #: reminder sweep's minutes, because a password-reset link that waits a

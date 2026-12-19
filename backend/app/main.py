@@ -496,7 +496,7 @@ def root() -> dict[str, Any]:
         "status": "running",
         "docs_url": "/docs",
         "health_url": "/healthz",
-        "frontend_url": "http://localhost:8080",
+        "app_url_scheme": "veteran://",
         "api_v1_prefix": settings.api_v1_prefix,
     }
 

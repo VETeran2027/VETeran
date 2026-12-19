@@ -27,7 +27,7 @@ class AssistantAction(BaseModel):
 
 class AssistantProcessResponse(BaseModel):
     transcript: str = Field(description="Transcribed input query or user text.")
-    response_text: str = Field(description="Spoken and displayed response from Emmy Assistant.")
+    response_text: str = Field(description="Spoken and displayed response from VETeran Assistant.")
     actions: list[AssistantAction] = Field(default_factory=list, description="List of all actions parsed and executed.")
     action: AssistantAction = Field(description="Primary or first action for backwards compatibility.")
     execution_result: dict[str, Any] | None = Field(default=None, description="Result of auto-executed backend mutations, if applicable.")

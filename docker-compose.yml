@@ -13,7 +13,7 @@ services:
     volumes:
       - backend_db:/data
     environment:
-      - DATABASE_URL=sqlite:////data/uep_emmy.db
+      - DATABASE_URL=sqlite:////data/veteran.db
       - STORAGE_ROOT=/data/storage
       - OLLAMA_BASE_URL=http://host.docker.internal:11434
       - OLLAMA_MODEL=llama3.2
@@ -21,13 +21,21 @@ services:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
-  frontend:
-    build:
-      context: ./frontend
-    ports:
-      - "8080:80"
+  # Public HTTPS address for the backend, so the installed app can reach this
+  # computer from any network. Starts only with `docker compose --profile
+  # public up -d`. Needs NGROK_AUTHTOKEN in backend/.env; the address is the
+  # free dev domain shown on the ngrok dashboard, and it never changes.
+  tunnel:
+    image: ngrok/ngrok:latest
+    profiles: ["public"]
+    command: ["http", "backend:8000", "--log", "stdout"]
+    env_file:
+      - path: ./backend/.env
+        required: true
     depends_on:
       - backend
+    ports:
+      - "4040:4040"
     restart: unless-stopped
 
 volumes:
