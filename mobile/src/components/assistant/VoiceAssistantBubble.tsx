@@ -50,6 +50,11 @@ export default function VoiceAssistantBubble() {
   const window = useWindowDimensions();
   // Keeps the chat's text box above the keyboard on Android (see platform.ts).
   const keyboardInset = useAndroidKeyboardInset();
+  // On some Android versions the bottom safe area already contains the open
+  // keyboard. Adding the keyboard again lifted the chat twice its height, off
+  // the top of the screen, so it is only added when it is not in there yet.
+  const bottomGap =
+    keyboardInset > 0 && insets.bottom >= keyboardInset ? insets.bottom : insets.bottom + keyboardInset;
 
   useEffect(() => {
     inputTextRef.current = inputText;
@@ -228,11 +233,11 @@ export default function VoiceAssistantBubble() {
         hideOnMobile ? "hidden sm:flex" : "flex"
       }`}
       // Keeps the launcher clear of the home indicator on notched phones.
-      style={{ marginBottom: insets.bottom + keyboardInset }}
+      style={{ marginBottom: bottomGap }}
     >
       {/* Floating Chat Modal */}
       {isOpen && (
-        <Div style={{ width: Math.min(384, window.width - 32), height: Math.min(520, window.height - insets.top - insets.bottom - 140) }} className="mb-4 flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10 transition-all duration-200 ease-out">
+        <Div style={{ width: Math.min(384, window.width - 32), height: Math.min(520, window.height - insets.top - bottomGap - 140) }} className="mb-4 flex flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/10 transition-all duration-200 ease-out">
           {/* Header */}
           <Div className="flex items-center justify-between bg-gradient-to-r from-primary-600 to-teal-600 px-4 py-3 text-white">
             <Div className="flex items-center gap-3">
