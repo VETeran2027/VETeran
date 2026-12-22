@@ -93,6 +93,14 @@ class Settings(BaseSettings):
     # AI Assistant (Ollama & Whisper)
     ollama_base_url: str = "http://localhost:11434"
     ollama_model: str = "llama3.2"
+    # How long to wait for the model before falling back to the rule-based
+    # parser. Keep it well under the app's 20 s request timeout, which also
+    # has to cover voice transcription. 4 s was too short on a laptop CPU, so
+    # most requests silently fell back.
+    ollama_timeout_seconds: float = 12.0
+    # Ask Ollama to keep the model in memory between requests (its default
+    # unloads it after 5 idle minutes, and reloading costs several seconds).
+    ollama_keep_alive: str = "1h"
     whisper_model_size: str = "base"
 
     @property

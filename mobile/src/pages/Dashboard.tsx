@@ -13,6 +13,7 @@ import { CalendarIcon, PawIcon, Spinner } from "../components/ui";
 import { formatDate } from "../lib/format";
 import type { AnalysisResponse, DashboardData, Reminder } from "../types";
 import { Button, Div, H1, H2, P, Section, Span } from "@/dom/dom";
+import { PeekingCard } from "../components/brand/PeekingAnimal";
 
 export default function Dashboard() {
   const { user } = useSession();
@@ -125,9 +126,15 @@ export default function Dashboard() {
             </Link>
           </Div>
           <Div className="mt-3 grid gap-4 md:grid-cols-2">
-            {data.pets.map((summary) => (
-              <PetHealthCard key={summary.animal.id} summary={summary} />
-            ))}
+            {data.pets.map((summary, index) =>
+              index === 0 ? (
+                <PeekingCard key={summary.animal.id} animal="dog" left="64%">
+                  <PetHealthCard summary={summary} />
+                </PeekingCard>
+              ) : (
+                <PetHealthCard key={summary.animal.id} summary={summary} />
+              ),
+            )}
           </Div>
         </Section>
       )}

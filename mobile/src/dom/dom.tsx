@@ -56,7 +56,7 @@ import SvgBase, {
   Rect as SvgRect,
 } from "react-native-svg";
 import { API_HEADERS, API_ORIGIN, apiUrl, deviceFile, type DeviceFile } from "./platform";
-import { finishText, resolveClasses, TEXT_KEYS, type Resolved } from "./tw";
+import { finishText, resolveClasses, TEXT_KEYS, withFont, type Resolved } from "./tw";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ViewNode = React.ComponentRef<typeof View>;
@@ -206,7 +206,7 @@ interface TextCascade {
   tracking?: number;
 }
 
-const BASE_TEXT: TextCascade = { style: { color: "#0f172a", fontSize: 16, lineHeight: 24 } };
+const BASE_TEXT: TextCascade = { style: { color: "#241A14", fontSize: 16, lineHeight: 24 } };
 const TextContext = createContext<TextCascade>(BASE_TEXT);
 const InTextContext = createContext(false);
 /**
@@ -265,7 +265,7 @@ function cascade(parent: TextCascade, own: Resolved, extra?: TextStyle): TextCas
 }
 
 function textStyleOf(c: TextCascade): TextStyle {
-  return finishText(c.style, c.leading, c.tracking);
+  return finishText(withFont(c.style, true), c.leading, c.tracking);
 }
 
 function viewOnly(style: ViewStyle | TextStyle): ViewStyle {
@@ -316,8 +316,19 @@ function flatten(children: ReactNode): ReactNode[] {
   return out;
 }
 
+/** `block` (not `inline-block`): a span that CSS puts on a line of its own. */
+const BLOCK_CLASS = /(^|\s)block(\s|$)/;
+
+function isBlockSpan(child: ReactNode): boolean {
+  if (!isValidElement(child)) return false;
+  const type = child.type as unknown as ElementType;
+  const className = (child.props as AnyProps).className;
+  return !!type && typeof type !== "string" && !!type.__inline && typeof className === "string" && BLOCK_CLASS.test(className);
+}
+
 function isInline(child: ReactNode): boolean {
   if (typeof child === "string" || typeof child === "number") return true;
+  if (isBlockSpan(child)) return false;
   if (isValidElement(child)) {
     const type = child.type as unknown as ElementType;
     return !!type && typeof type !== "string" && !!type.__inline;
@@ -703,7 +714,9 @@ function inline(name: string, defaults?: string, extraText?: TextStyle) {
     const className = `${defaults ?? ""} ${props.className ?? ""}`;
     if (props.hidden) return null;
     // A span with padding, a border or a size is a box (a pill, a badge).
-    if (BOX.test(props.className ?? "")) {
+    // So is a span holding `block` spans: each of those takes its own line
+    // (otherwise "Cat" and "View basic care" run together as "CatView").
+    if (BOX.test(props.className ?? "") || flatten(props.children).some(isBlockSpan)) {
       const content = <Block {...props} className={className} __opts={{ text: extraText }} />;
       return inText ? <InTextContext.Provider value={false}>{content}</InTextContext.Provider> : content;
     }
@@ -834,11 +847,27 @@ function Pressish(props: AnyProps & { __press: PressOptions | null; __defaults?:
 }
 (Pressish as unknown as ElementType).__inline = true;
 
+/**
+ * Fur theme: buttons, and links styled as buttons, are full pills. Only the
+ * small radii (rounded, -md, -lg) become pills; a pressable card keeps its
+ * rounded-xl / -2xl corners.
+ */
+function pillify(className: string | undefined): string | undefined {
+  if (!className) return className;
+  // Button-sized padding only: a link or button laid out as a card (p-4 and
+  // up) keeps its corners.
+  const small = /(^|\s)(py-(0|0\.5|1|1\.5|2|2\.5|3)|p-(0\.5|1|1\.5|2|2\.5))(\s|$)/.test(className);
+  const large = /(^|\s)(p|py)-(3\.5|[4-9]|1\d)(\s|$)/.test(className);
+  if (!small || large) return className;
+  return className.replace(/(^|\s)rounded(-md|-lg)?(?=\s|$)/g, "$1rounded-full");
+}
+
 export function A(props: DomProps) {
   const { href, onClick, download: _download, target: _target, rel: _rel, ...rest } = props;
   return (
     <Pressish
       {...rest}
+      className={pillify(rest.className)}
       __press={{
         onPress: () => {
           let prevented = false;
@@ -869,7 +898,7 @@ export function Button(props: DomProps) {
           },
         }
       : null;
-  return <Pressish {...rest} disabled={disabled} __press={press} />;
+  return <Pressish {...rest} className={pillify(rest.className)} disabled={disabled} __press={press} />;
 }
 (Button as unknown as ElementType).__inline = true;
 
@@ -937,7 +966,7 @@ export function Svg({ className, children, width, height, style, viewBox, fill, 
   const parent = useContext(TextContext);
   const r = resolveClasses(className);
   if (r.hidden) return null;
-  const color = (r.text.color as string | undefined) ?? (parent.style.color as string | undefined) ?? "#0f172a";
+  const color = (r.text.color as string | undefined) ?? (parent.style.color as string | undefined) ?? "#241A14";
   const w = (r.view.width as number | undefined) ?? (width !== undefined ? Number(width) : 24);
   const h = (r.view.height as number | undefined) ?? (height !== undefined ? Number(height) : w);
   const { width: _w, height: _h, color: _c, ...box } = viewOnly(r.view) as Record<string, unknown>;
@@ -1011,7 +1040,7 @@ const CONTROL_TEXT_DROP = new Set(["lineHeight"]);
 function controlStyle(r: Resolved, parent: TextCascade, style: unknown): TextStyle {
   const merged: Record<string, unknown> = { ...parent.style, ...r.view, ...inlineStyle(style) };
   for (const k of CONTROL_TEXT_DROP) delete merged[k];
-  return merged as TextStyle;
+  return withFont(merged as TextStyle, true);
 }
 
 const KEYBOARD: Record<string, "email-address" | "numeric" | "decimal-pad" | "phone-pad" | "url" | "default"> = {
@@ -1123,7 +1152,7 @@ const TextField = forwardRef<InputHandle, AnyProps>(function TextField(props, re
       }
       submitBehavior={isMulti ? "newline" : "blurAndSubmit"}
       placeholder={placeholder}
-      placeholderTextColor={r.placeholderColor ?? "#94a3b8"}
+      placeholderTextColor={r.placeholderColor ?? "#A8968A"}
       editable={!disabled && !readOnly}
       maxLength={maxLength ? Number(maxLength) : undefined}
       autoFocus={autoFocus}
@@ -1198,8 +1227,8 @@ const CheckInput = forwardRef<InputHandle, AnyProps>(function CheckInput(props, 
         height: size,
         borderRadius: round ? size / 2 : 4,
         borderWidth: 1.5,
-        borderColor: isChecked ? "#4f46e5" : "#94a3b8",
-        backgroundColor: isChecked && !round ? "#4f46e5" : "#ffffff",
+        borderColor: isChecked ? "#B4531A" : "#A8968A",
+        backgroundColor: isChecked && !round ? "#B4531A" : "#FFFDF9",
         alignItems: "center",
         justifyContent: "center",
         opacity: disabled ? 0.5 : 1,
@@ -1209,9 +1238,9 @@ const CheckInput = forwardRef<InputHandle, AnyProps>(function CheckInput(props, 
     >
       {isChecked &&
         (round ? (
-          <View style={{ width: size / 2, height: size / 2, borderRadius: size / 4, backgroundColor: "#4f46e5" }} />
+          <View style={{ width: size / 2, height: size / 2, borderRadius: size / 4, backgroundColor: "#B4531A" }} />
         ) : (
-          <SvgBase width={size * 0.7} height={size * 0.7} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth={3.5}>
+          <SvgBase width={size * 0.7} height={size * 0.7} viewBox="0 0 24 24" fill="none" stroke="#FFFDF9" strokeWidth={3.5}>
             <SvgPath d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
           </SvgBase>
         ))}
@@ -1323,16 +1352,16 @@ const FileInput = forwardRef<InputHandle, AnyProps>(function FileInput(props, re
       disabled={disabled}
       style={{
         borderWidth: 1,
-        borderColor: "#cbd5e1",
+        borderColor: "rgba(107,66,38,0.22)",
         borderRadius: 8,
         paddingHorizontal: 12,
         paddingVertical: 10,
-        backgroundColor: "#ffffff",
+        backgroundColor: "#FFFDF9",
         opacity: disabled ? 0.6 : 1,
       }}
       {...a11y(props)}
     >
-      <RNText style={{ fontSize: 14, color: chosen ? "#0f172a" : "#4f46e5" }} numberOfLines={1}>
+      <RNText style={withFont({ fontSize: 14, color: chosen ? "#241A14" : "#B4531A" }, true)} numberOfLines={1}>
         {chosen ? chosen.name : "Choose file\u2026"}
       </RNText>
     </Pressable>
@@ -1468,20 +1497,20 @@ const DateInput = forwardRef<InputHandle, AnyProps>(function DateInput(props, re
   return (
     <>
       <Pressable onPress={open} disabled={disabled} style={[{ paddingVertical: 8, justifyContent: "center" }, viewOnly(textStyle), disabled ? { opacity: 0.6 } : null]} {...a11y(props)}>
-        <RNText style={{ fontSize: (textStyle.fontSize as number) ?? 14, color: current ? (textStyle.color as string) ?? "#0f172a" : "#94a3b8" }}>
+        <RNText style={withFont({ fontSize: (textStyle.fontSize as number) ?? 14, color: current ? (textStyle.color as string) ?? "#241A14" : "#A8968A" }, true)}>
           {current ? displayValue(type, current) : placeholder ?? (type === "time" ? "Select a time" : "Select a date")}
         </RNText>
       </Pressable>
       {Platform.OS === "ios" && (
         <RNModal transparent visible={iosOpen} animationType="fade" onRequestClose={() => setIosOpen(false)}>
           <Pressable style={{ flex: 1, backgroundColor: "rgba(15,23,42,0.4)", justifyContent: "flex-end" }} onPress={() => setIosOpen(false)}>
-            <Pressable style={{ backgroundColor: "#fff", borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 24 }} onPress={() => undefined}>
+            <Pressable style={{ backgroundColor: "#FFFDF9", borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 24 }} onPress={() => undefined}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", padding: 16 }}>
-                <RNText style={{ color: "#64748b", fontSize: 16 }} onPress={() => setIosOpen(false)}>
+                <RNText style={withFont({ color: "#76655A", fontSize: 16 }, true)} onPress={() => setIosOpen(false)}>
                   Cancel
                 </RNText>
                 <RNText
-                  style={{ color: "#4f46e5", fontSize: 16, fontWeight: "600" }}
+                  style={{ color: "#B4531A", fontSize: 16, fontWeight: "600" }}
                   onPress={() => {
                     commit(draft);
                     setIosOpen(false);
@@ -1583,16 +1612,16 @@ export const Select = forwardRef<InputHandle, AnyProps>(function Select(props, r
         accessibilityRole="combobox"
         {...a11y(props)}
       >
-        <RNText style={{ flex: 1, fontSize: (textStyle.fontSize as number) ?? 14, color: (textStyle.color as string) ?? "#0f172a" }} numberOfLines={1}>
+        <RNText style={withFont({ flex: 1, fontSize: (textStyle.fontSize as number) ?? 14, color: (textStyle.color as string) ?? "#241A14" }, true)} numberOfLines={1}>
           {selected?.label ?? ""}
         </RNText>
-        <SvgBase width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth={2}>
+        <SvgBase width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#76655A" strokeWidth={2}>
           <SvgPath d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
         </SvgBase>
       </Pressable>
       <RNModal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(15,23,42,0.45)", justifyContent: "center", padding: 24 }} onPress={() => setOpen(false)}>
-          <Pressable style={{ backgroundColor: "#fff", borderRadius: 16, maxHeight: "75%", overflow: "hidden" }} onPress={() => undefined}>
+          <Pressable style={{ backgroundColor: "#FFFDF9", borderRadius: 16, maxHeight: "75%", overflow: "hidden" }} onPress={() => undefined}>
             <ScrollView>
               {options.map((option, i) => {
                 const showGroup = option.group && option.group !== options[i - 1]?.group;
@@ -1600,7 +1629,7 @@ export const Select = forwardRef<InputHandle, AnyProps>(function Select(props, r
                 return (
                   <View key={`${option.group ?? ""}:${option.value}:${i}`}>
                     {showGroup && (
-                      <RNText style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, fontSize: 12, fontWeight: "600", color: "#64748b", textTransform: "uppercase" }}>
+                      <RNText style={withFont({ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, fontSize: 12, fontWeight: "600", color: "#76655A", textTransform: "uppercase" }, true)}>
                         {option.group}
                       </RNText>
                     )}
@@ -1614,11 +1643,11 @@ export const Select = forwardRef<InputHandle, AnyProps>(function Select(props, r
                       style={({ pressed }) => ({
                         paddingHorizontal: 16,
                         paddingVertical: 14,
-                        backgroundColor: active ? "#eef2ff" : pressed ? "#f8fafc" : "#fff",
+                        backgroundColor: active ? "#FBE7D4" : pressed ? "#FBF6EF" : "#FFFDF9",
                         opacity: option.disabled ? 0.4 : 1,
                       })}
                     >
-                      <RNText style={{ fontSize: 16, color: active ? "#4338ca" : "#0f172a", fontWeight: active ? "600" : "400" }}>
+                      <RNText style={withFont({ fontSize: 16, color: active ? "#B4531A" : "#241A14", fontWeight: active ? "600" : "400" }, true)}>
                         {option.label}
                       </RNText>
                     </Pressable>
@@ -1635,7 +1664,7 @@ export const Select = forwardRef<InputHandle, AnyProps>(function Select(props, r
 
 /** Read the cascaded text colour, for code that draws its own icons. */
 export function useTextColor(): string {
-  return (useContext(TextContext).style.color as string) ?? "#0f172a";
+  return (useContext(TextContext).style.color as string) ?? "#241A14";
 }
 
 /** Render children as plain text in the current cascade. */

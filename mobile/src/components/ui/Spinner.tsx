@@ -14,7 +14,7 @@ export default function Spinner({
   className?: string;
 }) {
   const r = resolveClasses(className);
-  const color = (r.text.color as string | undefined) ?? "#4f46e5";
+  const color = (r.text.color as string | undefined) ?? "#B4531A";
   const scale = SIZE[size] / 20;
   return (
     <ActivityIndicator

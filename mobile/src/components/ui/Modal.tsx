@@ -37,7 +37,7 @@ export default function Modal({ open, onClose, title, children, footer }: ModalP
               maxWidth: 512,
               alignSelf: "center",
               borderRadius: 16,
-              backgroundColor: "#ffffff",
+              backgroundColor: "#FFFDF9",
               padding: 24,
             }}
           >

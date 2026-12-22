@@ -546,3 +546,23 @@ def test_an_unrecognised_timezone_falls_back_rather_than_going_silent(
     _add(session, owner, dog, due_date=TODAY, recurrence=Recurrence.NONE)
 
     assert due_reminder_notifications(session, today=TODAY) == 1
+
+
+def test_deleting_a_pet_deletes_its_reminders(session, owner, dog):
+    """SQLite ignores the CASCADE on reminders.animal_id, so the ORM does it.
+
+    A reminder left behind without its pet made the whole reminder list fail
+    to serialise (GET /v1/reminders answered 500), emptying the calendar.
+    """
+    _add(session, owner, dog)
+    cat = Animal(name="Tom", species="cat", age_category=AgeCategory.ADULT, owner_id=owner.id)
+    session.add(cat)
+    session.commit()
+    _add(session, owner, cat, title="Flea drops")
+
+    session.delete(dog)
+    session.commit()
+
+    assert session.scalars(select(Reminder).where(Reminder.animal_id == dog.id)).all() == []
+    listed = _all(session, owner)
+    assert [r.title for r in listed] == ["Flea drops"]

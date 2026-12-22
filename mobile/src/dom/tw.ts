@@ -10,27 +10,35 @@
 import { Dimensions, type TextStyle, type ViewStyle } from "react-native";
 import { create } from "twrnc";
 
+import { CARAMEL, COCOA, FONT_BY_WEIGHT, FUR, GINGER, WARM } from "../theme";
+
+// The "Fur" theme: see theme.ts for why each family maps where it does.
 export const tw = create({
   theme: {
     extend: {
       colors: {
-        primary: {
-          50: "#eef2ff",
-          100: "#e0e7ff",
-          200: "#c7d2fe",
-          300: "#a5b4fc",
-          400: "#818cf8",
-          500: "#6366f1",
-          600: "#4f46e5",
-          700: "#4338ca",
-          800: "#3730a3",
-          900: "#312e81",
-          950: "#1e1b4b",
-        },
+        primary: GINGER,
+        slate: WARM,
+        gray: WARM,
+        teal: CARAMEL,
+        sky: COCOA,
+        violet: COCOA,
+        indigo: GINGER,
+        white: FUR.milk,
+      },
+      borderRadius: {
+        // Cards 20, list rows 14, small tiles 12 (buttons become pills separately).
+        lg: "12px",
+        xl: "14px",
+        "2xl": "20px",
+        "3xl": "24px",
       },
     },
   },
 });
+
+/** Ginger shades too light for small text on cream; they're shown as ginger ink. */
+const LIGHT_GINGER_TEXT = new Set([GINGER[400], GINGER[500], GINGER[600]].map((c) => c.toLowerCase()));
 
 const BREAKPOINTS: Record<string, number> = { sm: 640, md: 768, lg: 1024, xl: 1280, "2xl": 1536 };
 
@@ -160,6 +168,39 @@ function applicable(cls: string, width: number, state: { disabled?: boolean }): 
   return base;
 }
 
+/**
+ * Theme adjustments twrnc can't express, applied to every resolved class
+ * string (see theme.ts):
+ * - small ginger text becomes ginger ink, which passes AA contrast on cream;
+ * - a ginger fill with white text (buttons, number badges) becomes espresso,
+ *   the theme's primary button;
+ * - white surfaces become translucent milk, hairlines a translucent brown;
+ * - drop shadows become soft and warm.
+ */
+function furify(view: Record<string, unknown>, text: Record<string, unknown>): void {
+  const lower = (v: unknown) => (typeof v === "string" ? v.toLowerCase() : undefined);
+  const color = lower(view.color);
+  const bg = lower(view.backgroundColor);
+  const size = typeof view.fontSize === "number" ? view.fontSize : 0;
+  if (color && LIGHT_GINGER_TEXT.has(color) && size < 20) {
+    view.color = FUR.gingerInk;
+    text.color = FUR.gingerInk;
+  }
+  if (bg && (bg === GINGER[600].toLowerCase() || bg === GINGER[700].toLowerCase()) && lower(view.color) === FUR.milk.toLowerCase()) {
+    view.backgroundColor = FUR.espresso;
+  } else if (bg === FUR.milk.toLowerCase()) {
+    view.backgroundColor = FUR.surface;
+  }
+  const border = lower(view.borderColor);
+  if (border === WARM[100].toLowerCase() || border === WARM[200].toLowerCase()) view.borderColor = FUR.line;
+  else if (border === WARM[300].toLowerCase()) view.borderColor = FUR.inputBorder;
+  if (view.shadowOpacity !== undefined || view.elevation !== undefined) {
+    const strong = typeof view.shadowRadius === "number" && view.shadowRadius > 3;
+    for (const k of ["shadowColor", "shadowOffset", "shadowOpacity", "shadowRadius", "elevation"]) delete view[k];
+    view.boxShadow = strong ? FUR.cardShadow : FUR.softShadow;
+  }
+}
+
 const resolvedCache = new Map<string, Resolved>();
 
 export function resolveClasses(className: string | undefined, state: { disabled?: boolean } = {}): Resolved {
@@ -214,8 +255,8 @@ export function resolveClasses(className: string | undefined, state: { disabled?
     if ((m = cls.match(/^gap-y-(.+)$/))) gapY = spacing(m[1]);
     if ((m = cls.match(/^space-y-(.+)$/))) out.spaceY = spacing(m[1]);
     if ((m = cls.match(/^space-x-(.+)$/))) out.spaceX = spacing(m[1]);
-    if (cls === "divide-y") out.divideY = out.divideY ?? "#e2e8f0";
-    if (cls === "divide-x") out.divideX = out.divideX ?? "#e2e8f0";
+    if (cls === "divide-y") out.divideY = out.divideY ?? FUR.line;
+    if (cls === "divide-x") out.divideX = out.divideX ?? FUR.line;
     if ((m = cls.match(/^divide-(?!x$|y$)(.+)$/))) {
       const c = colorOf(m[1]);
       if (c) {
@@ -256,9 +297,10 @@ export function resolveClasses(className: string | undefined, state: { disabled?
     if (TEXT_KEYS.has(k)) (out.text as Record<string, unknown>)[k] = v;
     view[k] = v;
   }
+  furify(view, out.text as Record<string, unknown>);
   if (ringWidth !== undefined && !hasBorderWidth) {
     view.borderWidth = ringWidth;
-    if (!hasBorderColor) view.borderColor = ringColor ?? "rgba(59,130,246,0.5)";
+    if (!hasBorderColor) view.borderColor = ringColor ?? "rgba(217,112,42,0.35)";
   } else if (ringColor && !hasBorderColor && hasBorderWidth) {
     view.borderColor = ringColor;
   }
@@ -314,10 +356,27 @@ export function resolveClasses(className: string | undefined, state: { disabled?
 
 /** Turn unitless leading/tracking factors into numbers against a font size. */
 export function finishText(text: TextStyle, leading?: number, tracking?: number): TextStyle {
+  text = withFont(text);
   if (leading === undefined && tracking === undefined) return text;
   const size = (text.fontSize as number | undefined) ?? 14;
   const next: Record<string, unknown> = { ...text };
   if (leading !== undefined) next.lineHeight = Math.round(size * leading);
   if (tracking !== undefined) next.letterSpacing = size * tracking;
   return next as TextStyle;
+}
+
+/**
+ * Outfit has one file per weight, and Android ignores fontWeight for custom
+ * fonts (or fakes a bold on top), so a weight becomes the matching family.
+ * With `fallback`, text with no weight of its own gets Outfit Regular; leave it
+ * off for nested text, which should inherit its parent's family. A family set
+ * explicitly (monospace) is kept.
+ */
+export function withFont<T extends TextStyle>(text: T, fallback = false): T {
+  if (text.fontFamily) return text;
+  const weight = text.fontWeight === undefined ? undefined : String(text.fontWeight);
+  if (weight === undefined && !fallback) return text;
+  const family = FONT_BY_WEIGHT[weight ?? "400"] ?? FONT_BY_WEIGHT["400"];
+  const { fontWeight: _drop, ...rest } = text;
+  return { ...rest, fontFamily: family } as T;
 }

@@ -4,8 +4,8 @@ import { Span } from "@/dom/dom";
 type Variant = "primary" | "neutral" | "success" | "warning" | "danger" | "vet";
 
 const VARIANT_CLASSES: Record<Variant, string> = {
-  primary: "bg-primary-50 text-primary-700",
-  neutral: "bg-slate-100 text-slate-600",
+  primary: "bg-primary-100 text-primary-800",
+  neutral: "bg-sky-100 text-sky-600",
   success: "bg-emerald-50 text-emerald-700",
   warning: "bg-amber-50 text-amber-800",
   danger: "bg-rose-50 text-rose-700",

@@ -3,6 +3,7 @@ import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import { CameraIcon, ChatIcon, PawIcon, StethoscopeIcon } from "../components/ui/icons";
 import { Div, H1, H2, P, Section, Span, Strong } from "@/dom/dom";
+import { PeekingCard } from "../components/brand/PeekingAnimal";
 
 /*
  * Each feature says which animals it is for, on the card itself.
@@ -120,7 +121,8 @@ export default function Landing() {
       </Section>
 
       <Section className="grid gap-6 py-8 sm:grid-cols-2">
-        {FEATURES.map((feature) => (
+        {FEATURES.map((feature, index) => {
+          const card = (
           <Card key={feature.title}>
             <Span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
               <feature.icon className="h-5 w-5" />
@@ -145,12 +147,16 @@ export default function Landing() {
             </Div>
             <P className="mt-1 text-sm text-slate-600">{feature.description}</P>
           </Card>
-        ))}
+          );
+          // One animal, on the first card only (the theme uses them sparingly).
+          return index === 0 ? <PeekingCard key={feature.title} animal="cat" left="66%">{card}</PeekingCard> : card;
+        })}
       </Section>
 
-      <Section className="my-8 rounded-2xl bg-primary-600 px-6 py-12 text-center">
+      <PeekingCard animal="blackcat" left="8%">
+      <Section className="mb-8 rounded-2xl bg-slate-950 px-6 py-12 text-center">
         <H2 className="text-2xl font-bold text-white">Are you a veterinary professional?</H2>
-        <P className="mx-auto mt-2 max-w-xl text-sm text-primary-100">
+        <P className="mx-auto mt-2 max-w-xl text-sm text-slate-200">
           Join as a vet to share expert feedback, build your public profile, and collaborate
           with pet owners and fellow professionals.
         </P>
@@ -162,6 +168,7 @@ export default function Landing() {
           </Link>
         </Div>
       </Section>
+      </PeekingCard>
     </Div>
   );
 }

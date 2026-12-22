@@ -6,7 +6,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "../../auth/SessionContext";
 import Avatar from "../ui/Avatar";
 import Button from "../ui/Button";
-import { MenuIcon, PawIcon, XIcon } from "../ui/icons";
+import { MenuIcon, XIcon } from "../ui/icons";
+import { Brand } from "../brand/Logo";
+import FurBackdrop from "./FurBackdrop";
+import { FUR } from "../../theme";
 import type { CurrentUser } from "../../types";
 import NotificationBell from "../NotificationBell";
 import { formatShortDate } from "../../lib/format";
@@ -33,8 +36,8 @@ const NAV_ITEMS: Array<{ to: string; label: string; open?: boolean }> = [
 ];
 
 function navLinkClasses({ isActive }: { isActive: boolean }): string {
-  return `rounded-lg px-3 py-2.5 text-base font-medium ${
-    isActive ? "bg-primary-50 text-primary-700" : "text-slate-700"
+  return `rounded-full px-4 py-2.5 text-base font-medium ${
+    isActive ? "bg-primary-500/15 text-primary-700" : "text-slate-900"
   }`;
 }
 
@@ -66,7 +69,7 @@ function MenuSheet({ user, onClose }: { user: CurrentUser | null; onClose: () =>
   const navigate = useNavigate();
   const navItems = user ? NAV_ITEMS : NAV_ITEMS.filter((item) => item.open);
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: "#ffffff" }} contentContainerStyle={{ paddingBottom: 32 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: FUR.bar }} contentContainerStyle={{ paddingBottom: 32 }}>
       <Nav aria-label="Main" className="flex flex-col gap-1 border-t border-slate-200 px-4 py-3">
         {navItems.map((item) => (
           <NavLink key={item.to} to={item.to} className={navLinkClasses} onClick={onClose}>
@@ -106,7 +109,7 @@ function MenuSheet({ user, onClose }: { user: CurrentUser | null; onClose: () =>
                 logout();
                 navigate("/", { replace: true });
               }}
-              className="rounded-lg px-3 py-2.5 text-left text-base font-medium text-rose-600"
+              className="rounded-full px-4 py-2.5 text-left text-base font-medium text-rose-600"
             >
               Sign out
             </HButton>
@@ -140,13 +143,13 @@ export default function AppLayout({ children, scroll = true }: { children: React
   const keyboardInset = useAndroidKeyboardInset();
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#f8fafc" }}>
-      <View style={{ paddingTop: insets.top, backgroundColor: "#ffffff", zIndex: 40 }}>
-        <Header className="border-b border-slate-200 bg-white">
+    <View style={{ flex: 1, backgroundColor: FUR.cream }}>
+      <FurBackdrop />
+      <View style={{ paddingTop: insets.top, backgroundColor: FUR.bar, zIndex: 40 }}>
+        <Header className="border-b border-slate-200">
           <Div className="flex items-center gap-4 px-4 py-3">
             <Link to={user ? "/dashboard" : "/"} className="flex items-center gap-2" onClick={() => setMenuOpen(false)}>
-              <PawIcon className="h-6 w-6 text-primary-600" />
-              <Span className="text-lg font-bold text-slate-800">VETeran</Span>
+              <Brand size={30} />
             </Link>
 
             <Div className="ml-auto flex items-center gap-1">
@@ -155,7 +158,7 @@ export default function AppLayout({ children, scroll = true }: { children: React
                 onClick={() => setMenuOpen((open) => !open)}
                 aria-label="Toggle navigation menu"
                 aria-expanded={menuOpen}
-                className="rounded-lg p-2 text-slate-600"
+                className="rounded-full p-2 text-slate-900"
               >
                 {menuOpen ? <XIcon className="h-6 w-6" /> : <MenuIcon className="h-6 w-6" />}
               </HButton>
@@ -181,8 +184,8 @@ export default function AppLayout({ children, scroll = true }: { children: React
                 {/* Extra bottom padding keeps the last control clear of the
                     assistant bubble in the corner. */}
                 <View style={{ flexGrow: 1, paddingHorizontal: 16, paddingTop: 24, paddingBottom: 96 + keyboardInset }}>{children}</View>
-                <Footer className="border-t border-slate-200 bg-white">
-                  <Div className="flex flex-col gap-2 px-4 py-6 text-xs text-slate-500" style={{ paddingBottom: 24 + insets.bottom }}>
+                <Footer className="bg-slate-950">
+                  <Div className="flex flex-col gap-2 px-4 py-6 text-xs text-slate-200" style={{ paddingBottom: 24 + insets.bottom }}>
                     <P>VETeran — AI-assisted veterinary platform (student project MVP).</P>
                     <P>AI estimates are informational only, not a substitute for a veterinary examination.</P>
                   </Div>

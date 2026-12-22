@@ -13,10 +13,12 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<Variant, string> = {
+  // Fur theme: espresso pill with milk text; secondary is a translucent pill
+  // with a hairline border.
   primary:
-    "bg-primary-600 text-white hover:bg-primary-700 focus-visible:outline-primary-600 disabled:bg-primary-300",
+    "bg-slate-950 text-white hover:bg-primary-700 focus-visible:outline-primary-600 disabled:bg-slate-400",
   secondary:
-    "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 focus-visible:outline-primary-600 disabled:text-slate-400",
+    "bg-white text-slate-800 border border-slate-200 hover:bg-slate-50 focus-visible:outline-primary-600 disabled:text-slate-400",
   ghost:
     "text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-primary-600 disabled:text-slate-400",
   danger:
@@ -41,7 +43,7 @@ export default function Button({
   return (
     <HButton
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...rest}
     >
       {loading && <Spinner size="sm" className={variant === "primary" || variant === "danger" ? "text-white" : ""} />}

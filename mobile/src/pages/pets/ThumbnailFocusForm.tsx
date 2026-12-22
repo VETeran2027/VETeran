@@ -88,9 +88,9 @@ export default function ThumbnailFocusForm({ pet, onSubmit, onCancel }: Thumbnai
           aspectRatio: 5 / 2,
           overflow: "hidden",
           borderRadius: 8,
-          backgroundColor: "#f1f5f9",
+          backgroundColor: "#EFE2D1",
           borderWidth: 1,
-          borderColor: "#e2e8f0",
+          borderColor: "rgba(107,66,38,0.13)",
         }}
       >
         <Img

@@ -377,6 +377,9 @@ class AssistantService:
                 "9. 'submit_verification': Submit veterinarian license or credentials for review.\n"
                 "   nav_target: '/profile'\n"
                 "10. 'general_reply': Conversational response for general questions or statements.\n\n"
+                "Questions about the user's existing data (e.g. 'Which pets do I have?', 'Do I have any reminders?') "
+                "never create, update or delete anything: answer them with 'navigate' to the matching page.\n"
+                "Only use a create/update/delete action when the user explicitly asks for that change.\n\n"
                 "Return ONLY a JSON object:\n"
                 "{\n"
                 '  "actions": [\n'
@@ -397,8 +400,9 @@ class AssistantService:
                     "prompt": prompt,
                     "stream": False,
                     "format": "json",
+                    "keep_alive": settings.ollama_keep_alive,
                 },
-                timeout=4.0,
+                timeout=settings.ollama_timeout_seconds,
             )
             if response.status_code == 200:
                 body = response.json()
@@ -562,7 +566,13 @@ class AssistantService:
             }
 
         # 3. Check for Pet Creation Intent
-        if (tokens & CREATE_CONCEPTS) and (tokens & PET_CONCEPTS or "named" in tokens or "called" in tokens) and not (tokens & {"reminder", "reminders", "event", "events", "appointment", "appointments", "checkup", "vaccine", "vaccination"}):
+        # "have", "got" and "new" alone are not a request to add a pet:
+        # "Which pets do I have?" used to create a "New Pet". They count only
+        # in statements like "I just got a new puppy" or with a name given.
+        wants_create = bool(tokens & {"add", "create", "register"}) or bool(
+            re.search(r"\b(?:i|we)\s+(?:just\s+)?(?:got|have|adopted)\s+(?:a|an)\s+(?:new\s+)?(?:cat|dog|pet|puppy|kitten)\b", t)
+        ) or ("new" in tokens and ("named" in tokens or "called" in tokens))
+        if wants_create and (tokens & PET_CONCEPTS or "named" in tokens or "called" in tokens) and not (tokens & {"reminder", "reminders", "event", "events", "appointment", "appointments", "checkup", "vaccine", "vaccination"}):
             name_match = re.search(r"(?:named|called|name\s+is)\s+([a-zA-Z]+)", t, re.I)
             if not name_match:
                 name_match = re.search(

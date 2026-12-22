@@ -32,14 +32,14 @@ export default function Avatar({
       <Img
         src={src}
         alt={name}
-        className={`rounded-full object-cover ring-1 ring-slate-200 ${SIZE_CLASSES[size]} ${className}`}
+        className={`rounded-full border-2 border-white object-cover ${SIZE_CLASSES[size]} ${className}`}
       />
     );
   }
   return (
     <Span
       aria-hidden
-      className={`inline-flex items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700 ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center rounded-full border-2 border-white bg-primary-500 font-semibold text-white ${SIZE_CLASSES[size]} ${className}`}
     >
       {initials(name) || "?"}
     </Span>

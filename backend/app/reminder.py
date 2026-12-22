@@ -13,7 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 
 from app.db.base import Base
 
@@ -102,7 +102,10 @@ class Reminder(Base):
         default=lambda: datetime.now(timezone.utc),
     )
 
-    animal = relationship("Animal")
+    # Deleting a pet deletes its reminders. The foreign key says CASCADE, but
+    # SQLite ignores that unless foreign keys are switched on, which this app
+    # does not do; reminders left without a pet made GET /v1/reminders fail.
+    animal = relationship("Animal", backref=backref("reminders", cascade="all, delete-orphan"))
 
     #: Only the occurrences somebody has acted on. Sparse on purpose - see the
     #: class below.

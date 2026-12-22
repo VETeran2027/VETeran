@@ -7,6 +7,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": "veteran",
     "userInterfaceStyle": "light",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a92e3ca8-60e1-4d16-8cc9-911d973bd7f1"
+    },
     "ios": {
       "bundleIdentifier": "edu.bilkent.veteran",
       "supportsTablet": true,
@@ -20,7 +26,7 @@
     "android": {
       "package": "edu.bilkent.veteran",
       "adaptiveIcon": {
-        "backgroundColor": "#4F46E5",
+        "backgroundColor": "#FBF6EF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -57,9 +63,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#4F46E5",
+          "backgroundColor": "#FBF6EF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 96
+          "imageWidth": 120
         }
       ]
     ],
